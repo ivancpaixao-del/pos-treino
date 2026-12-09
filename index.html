@@ -27,6 +27,11 @@
   .opcoes.borg button{ display:flex; align-items:center; gap:14px; text-align:left; min-height:50px; padding:6px 14px; }
   .opcoes.borg .n{ font-size:22px; font-weight:700; width:30px; text-align:center; }
   .opcoes.borg .d{ font-size:18px; }
+  .img-dor{ height:0; padding-bottom:31%; overflow:hidden; position:relative; border-radius:10px; background:#fff; margin-bottom:10px; }
+  .img-dor img{ position:absolute; left:0; top:-3.5%; width:100%; }
+  .opcoes.dor{ flex-wrap:nowrap; gap:3px; }
+  .opcoes.dor button{ min-width:0; flex:1 1 0; padding:8px 0; font-size:17px; }
+  .ancoras{ display:flex; justify-content:space-between; font-size:14px; color:var(--fraco); margin-top:4px; }
   .opcoes button.sel{ border-color:var(--verde); background:var(--verde); color:#fff; font-weight:700; }
   .ex{ background:#fff; border:2px solid var(--linha); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
   .ex .nome{ font-weight:700; margin-bottom:8px; }
@@ -198,7 +203,17 @@
           '<input inputmode="numeric" id="duracao" value="'+(r.duracao||'')+'" placeholder="0"><span class="kg">min</span>'+
           '<button type="button" data-tempo="5">+</button></div>', "Em minutos. Ex.: 1 hora e 15 = 75", "duracao")+
         pergunta("Horário do treino", botoes("horario", OP.horario), "", "horario")+
-        pergunta("Sentiu alguma dor? (de 0 a 10)", '<input type="number" inputmode="numeric" id="dor" min="0" max="10" value="'+r.dor+'" placeholder="Deixe em branco se não teve dor">')+
+        // Dor: escala numérica 0–10 (validada para adultos e idosos — Ferreira-Valente et al. 2011;
+        // Hjermstad et al. 2011), com âncoras "Sem dor"/"Pior dor imaginável". A imagem de carinhas
+        // é a MESMA do Google Form, mantida por decisão do Ivan (09/12/2026) só como apoio visual —
+        // ela não é um instrumento validado; o dado é o número. O rodapé da imagem, que dizia
+        // "validado (IASP)", é cortado no CSS. Em branco = não sentiu dor (igual ao Form).
+        pergunta("Sentiu alguma dor? (de 0 a 10)", '<div class="img-dor"><img src="escala-dor.jpg" alt="Carinhas de sem dor até pior dor possível, sobre uma linha de 0 a 10"></div>'+
+          '<div class="opcoes numeros dor" data-campo="dor">'+[0,1,2,3,4,5,6,7,8,9,10].map(function(n){
+            return '<button type="button" data-valor="'+n+'" class="'+(r.dor===String(n)?'sel':'')+'">'+n+'</button>';
+          }).join('')+'</div>'+
+          '<div class="ancoras"><span>Sem dor</span><span>Pior dor imaginável</span></div>',
+          "Se não sentiu dor nenhuma, pode pular. Toque de novo no número para desmarcar.")+
         (r.tipo.some(function(t){ return t !== "Treino de força" && t !== "Alongamento"; }) ?
           pergunta("Distância (km)", '<input type="text" inputmode="decimal" id="distancia" value="'+r.distancia+'" placeholder="Se souber">') : '')+
         pergunta("Quer contar alguma coisa ao Ivan?", '<textarea id="obs" rows="3" placeholder="Opcional">'+r.obs+'</textarea>');
@@ -237,6 +252,7 @@
             if (i === -1) r.tipo.push(v); else r.tipo.splice(i,1);
             pintar(); return;
           }
+          if (campo === "dor"){ r.dor = (r.dor === v) ? "" : v; pintar(); return; }
           r[campo] = v;
           if (campo === "pse") { pintar(); return; }
           g.querySelectorAll("button").forEach(function(x){ x.classList.toggle("sel", x === b); });
