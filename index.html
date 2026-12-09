@@ -23,6 +23,10 @@
   .opcoes{ display:flex; flex-wrap:wrap; gap:8px; }
   .opcoes button{ flex:1 1 auto; min-width:30%; min-height:54px; font-size:18px; border:2px solid var(--linha); background:#fff; color:var(--tinta); border-radius:12px; padding:8px 10px; cursor:pointer; }
   .opcoes.numeros button{ min-width:15%; flex:1 1 15%; }
+  .opcoes.borg{ flex-direction:column-reverse; gap:6px; }
+  .opcoes.borg button{ display:flex; align-items:center; gap:14px; text-align:left; min-height:50px; padding:6px 14px; }
+  .opcoes.borg .n{ font-size:22px; font-weight:700; width:30px; text-align:center; }
+  .opcoes.borg .d{ font-size:18px; }
   .opcoes button.sel{ border-color:var(--verde); background:var(--verde); color:#fff; font-weight:700; }
   .ex{ background:#fff; border:2px solid var(--linha); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
   .ex .nome{ font-weight:700; margin-bottom:8px; }
@@ -77,7 +81,8 @@
             pse:"entry.240730411", obs:"entry.1915372998" };
   // Opções exatamente como estão no Form (o Form recusa texto diferente).
   var OP = {
-    tqr: [["Muito mal","9 - Muito Mal Recuperado"],["Mal","11 - Mal Recuperado"],["Mais ou menos","13 - Razoavelmente recuperado"],["Bem","15 - Recuperado"],["Muito bem","17 - Muito bem Recuperado"],["Ótimo","19 - Extremamente bem recuperado"]],
+    // TQR — Total Quality Recovery (Kenttä & Hassmén, 1998), 6 a 20, com os descritores do Form.
+    tqr: ["6 - Em nada recuperado","7 - Extremamente mal recuperado","8","9 - Muito Mal Recuperado","10","11 - Mal Recuperado","12","13 - Razoavelmente recuperado","14","15 - Recuperado","16","17 - Muito bem Recuperado","18","19 - Extremamente bem recuperado","20 - Totalmente Recuperado"],
     sono: ["Muito profundo","Normal","Inquieto","Ruim, com interrupções","Não dormi"],
     dorMusc: ["Nenhuma","Pouca","Moderada","Intensa"],
     estresse: ["Nenhum","Leve","Moderado","Alto","Muito alto"],
@@ -86,6 +91,8 @@
     horario: ["Manhã","Tarde","Noite"],
     pse: ["0 - Repouso","1 - Muito fácil","2 - Fácil","3 - Moderado","4 - Um pouco difícil","5 - Difícil","6 - Um pouco mais difícil","7 - Muito difícil","8 - Muito muito difícil","9 - Muito muito muito difícil","10 - Máximo extremo"]
   };
+
+  var BORG = ["Repouso","Muito, muito fácil","Fácil","Moderado","Um pouco difícil","Difícil","","Muito difícil","","","Máximo"];
 
   function lerLink(){
     try{
@@ -149,7 +156,10 @@
     bemEstar: function(){
       return '<h2>Como você estava antes do treino?</h2>'+
         (cfg.teste ? '<div class="aviso-teste">Página de teste. O envio vai para a planilha com o seu e-mail.</div>' : '')+
-        pergunta("Recuperação", botoes("tqr", OP.tqr), "Quão recuperado(a) você se sentia para treinar?", "tqr")+
+        pergunta("Recuperação", '<div class="opcoes borg" data-campo="tqr">'+OP.tqr.map(function(o){
+            var p = o.split(" - ");
+            return '<button type="button" data-valor="'+o+'" class="'+(r.tqr===o?'sel':'')+'"><span class="n">'+p[0]+'</span><span class="d">'+(p[1]||'')+'</span></button>';
+          }).join('')+'</div>', "Escala de recuperação (TQR). Quão recuperado(a) você se sentia para começar o treino?", "tqr")+
         pergunta("Sono", botoes("sono", OP.sono), "", "sono")+
         pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "", "dorMusc")+
         pergunta("Estresse", botoes("estresse", OP.estresse), "", "estresse")+
@@ -176,9 +186,14 @@
     },
     sessao: function(){
       return '<h2>Como foi o treino?</h2>'+
-        pergunta("Esforço do treino", botoes("pse", OP.pse.map(function(o){ return [o.split(" - ")[0], o]; }), true),
-          "0 = repouso, 10 = máximo esforço", "pse")+
-        (r.pse ? '<div class="dica" style="margin-top:-14px; margin-bottom:18px;">'+r.pse.split(" - ")[1]+'</div>' : '')+
+        // PSE da sessão: escala CR-10 de Borg adaptada por Foster et al. (2001), com os descritores da
+        // literatura (6, 8 e 9 não têm descritor). O valor enviado é o texto que o Form aceita para o
+        // mesmo número — a Central só usa o número.
+        pergunta("Como foi o esforço do treino como um todo?", '<div class="opcoes borg" data-campo="pse">'+OP.pse.map(function(o, i){
+            var sel = r.pse === o;
+            return '<button type="button" data-valor="'+o+'" class="'+(sel?'sel':'')+'"><span class="n">'+i+'</span><span class="d">'+BORG[i]+'</span></button>';
+          }).join('')+'</div>',
+          "Escala de Borg (CR-10). Pense no treino inteiro, não só no último exercício.", "pse")+
         pergunta("Quanto tempo durou?", '<div class="ajuste"><button type="button" data-tempo="-5">−</button>'+
           '<input inputmode="numeric" id="duracao" value="'+(r.duracao||'')+'" placeholder="0"><span class="kg">min</span>'+
           '<button type="button" data-tempo="5">+</button></div>', "Em minutos. Ex.: 1 hora e 15 = 75", "duracao")+
@@ -193,8 +208,8 @@
       var pesos = forca ? ex.filter(function(e){ return !e.pulado && e.valor != null; }).map(function(e){ return '<div>'+e.nome+': <b>'+fmt(e.valor)+' kg</b></div>'; }).join('') : '';
       return '<h2>Confira antes de enviar</h2><div class="resumo">'+
         '<div><b>Treino:</b> '+r.tipo.join(", ")+'</div>'+
-        '<div><b>Duração:</b> '+r.duracao+' min · <b>Esforço:</b> '+r.pse+'</div>'+
-        '<div><b>Recuperação:</b> '+r.tqr.replace(/^\d+ - /,"")+' · <b>Sono:</b> '+r.sono+'</div>'+
+        '<div><b>Duração:</b> '+r.duracao+' min · <b>Esforço:</b> '+(function(){ var n = parseInt(r.pse,10); return n + (BORG[n] ? ' ('+BORG[n]+')' : ''); })()+'</div>'+
+        '<div><b>Recuperação:</b> '+r.tqr+' ·<b>Sono:</b> '+r.sono+'</div>'+
         (r.dor !== "" ? '<div><b>Dor:</b> '+r.dor+' de 10</div>' : '')+
         (pesos ? '<div style="margin-top:10px;"><b>Pesos</b></div>'+pesos : '')+
         (r.obs ? '<div style="margin-top:10px;"><b>Recado:</b> '+r.obs.replace(/</g,"&lt;")+'</div>' : '')+
