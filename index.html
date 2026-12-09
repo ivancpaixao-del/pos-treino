@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pós-treino</title>
+<style>
+  :root{ --verde:#1E6E63; --verde-claro:#E6F2EF; --tinta:#17242A; --fraco:#5D6E6A; --linha:#D8DDD3; --fundo:#F7F8F4; --alerta:#B4462F; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--fundo); color:var(--tinta); font-size:19px; line-height:1.4; }
+  header{ background:var(--verde); color:#fff; padding:16px 20px; }
+  header .ola{ font-size:22px; font-weight:700; }
+  header .sub{ font-size:16px; opacity:.9; }
+  .passos{ display:flex; gap:6px; padding:12px 20px 0; }
+  .passos span{ flex:1; height:6px; border-radius:3px; background:var(--linha); }
+  .passos span.feito{ background:var(--verde); }
+  main{ padding:16px 20px 120px; max-width:560px; margin:0 auto; }
+  h2{ font-size:23px; margin:8px 0 16px; }
+  .pergunta{ margin:0 0 22px; }
+  .pergunta > label, .pergunta > .rot{ display:block; font-weight:700; margin-bottom:8px; }
+  .dica{ font-size:15px; color:var(--fraco); margin:-4px 0 8px; }
+  .opcoes{ display:flex; flex-wrap:wrap; gap:8px; }
+  .opcoes button{ flex:1 1 auto; min-width:30%; min-height:54px; font-size:18px; border:2px solid var(--linha); background:#fff; color:var(--tinta); border-radius:12px; padding:8px 10px; cursor:pointer; }
+  .opcoes.numeros button{ min-width:15%; flex:1 1 15%; }
+  .opcoes button.sel{ border-color:var(--verde); background:var(--verde); color:#fff; font-weight:700; }
+  .ex{ background:#fff; border:2px solid var(--linha); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+  .ex .nome{ font-weight:700; margin-bottom:8px; }
+  .ex .ultimo{ font-size:15px; color:var(--fraco); margin-bottom:8px; }
+  .ajuste{ display:flex; align-items:center; gap:10px; }
+  .ajuste button{ width:60px; height:60px; font-size:30px; border-radius:50%; border:2px solid var(--verde); background:var(--verde-claro); color:var(--verde); cursor:pointer; flex:none; }
+  .ajuste input{ flex:1; min-width:0; height:60px; font-size:28px; text-align:center; border:2px solid var(--linha); border-radius:12px; font-weight:700; }
+  .ajuste .kg{ font-size:18px; color:var(--fraco); flex:none; }
+  .ex.mudou{ border-color:var(--verde); }
+  .ex .naofiz{ margin-top:10px; font-size:16px; display:flex; gap:8px; align-items:center; }
+  .ex .naofiz input{ width:24px; height:24px; }
+  .ex.pulado .ajuste{ opacity:.35; pointer-events:none; }
+  textarea, input[type=text], input[type=number]{ width:100%; font-size:19px; padding:12px; border:2px solid var(--linha); border-radius:12px; font-family:inherit; }
+  .rodape{ position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--linha); padding:12px 20px; display:flex; gap:10px; }
+  .rodape button{ flex:1; min-height:58px; font-size:20px; border-radius:14px; border:2px solid var(--verde); cursor:pointer; font-weight:700; }
+  .btn-voltar{ background:#fff; color:var(--verde); flex:0 0 35% !important; }
+  .btn-seguir{ background:var(--verde); color:#fff; }
+  .btn-seguir:disabled{ opacity:.5; }
+  .falta{ color:var(--alerta); font-size:16px; margin-top:6px; display:none; }
+  .falta.ver{ display:block; }
+  .resumo{ background:#fff; border:2px solid var(--linha); border-radius:14px; padding:14px; }
+  .resumo div{ margin-bottom:6px; }
+  .resumo b{ color:var(--fraco); font-weight:600; }
+  .fim{ text-align:center; padding-top:30px; }
+  .fim .ok{ font-size:64px; }
+  .aviso-teste{ background:#FFF4D6; border:2px solid #E9B949; border-radius:12px; padding:10px 12px; font-size:15px; margin-bottom:14px; }
+  .erro{ background:#FBE9E5; border:2px solid var(--alerta); border-radius:12px; padding:14px; }
+</style>
+</head>
+<body>
+<header><div class="ola" id="ola">Pós-treino</div><div class="sub" id="sub"></div></header>
+<div class="passos" id="passos"></div>
+<main id="tela"></main>
+<div class="rodape" id="rodape">
+  <button class="btn-voltar" id="voltar" type="button">Voltar</button>
+  <button class="btn-seguir" id="seguir" type="button">Continuar</button>
+</div>
+<script>
+(function(){
+  // ---------------------------------------------------------------------------------------------
+  // Página do Pós-treino (protótipo, 12/2026). Frente amigável para o MESMO Google Form que o Ivan já
+  // usa: ao enviar, a página manda as respostas para o Form por trás, e elas caem na planilha de
+  // sempre — a Central do Aluno não muda nada. Os dados do aluno (nome, e-mail, treino, exercícios e
+  // último peso) vêm no próprio link, depois do "#": essa parte nunca sai do navegador, nem vai para
+  // o servidor que hospeda a página. O último peso que o aluno envia fica guardado no celular dele
+  // (localStorage) e tem prioridade sobre o do link na próxima vez.
+  // ---------------------------------------------------------------------------------------------
+  var FORM = "https://docs.google.com/forms/d/e/1FAIpQLScEMDmMt9xLRkSPnp71sreLBu0lEuio2fsAtZcvQaFfl3kwEg/formResponse";
+  var E = { data:"entry.2084110997", tqr:"entry.1025653127", sono:"entry.228891127", dorMusc:"entry.2108454021",
+            estresse:"entry.63016266", fadiga:"entry.1934134427", tipo:"entry.455960226", peso:"entry.215746139",
+            horario:"entry.1615494477", distancia:"entry.743023321", dor:"entry.2122104975", duracao:"entry.1097279960",
+            pse:"entry.240730411", obs:"entry.1915372998" };
+  // Opções exatamente como estão no Form (o Form recusa texto diferente).
+  var OP = {
+    tqr: [["Muito mal","9 - Muito Mal Recuperado"],["Mal","11 - Mal Recuperado"],["Mais ou menos","13 - Razoavelmente recuperado"],["Bem","15 - Recuperado"],["Muito bem","17 - Muito bem Recuperado"],["Ótimo","19 - Extremamente bem recuperado"]],
+    sono: ["Muito profundo","Normal","Inquieto","Ruim, com interrupções","Não dormi"],
+    dorMusc: ["Nenhuma","Pouca","Moderada","Intensa"],
+    estresse: ["Nenhum","Leve","Moderado","Alto","Muito alto"],
+    fadiga: ["Nenhuma","Leve","Moderada","Alta","Muito alta"],
+    tipo: ["Treino de força","Esteira","Pista ou parque","Bike","HIIT","Remo-ergômetro","Remo (água)","Natação","Alongamento"],
+    horario: ["Manhã","Tarde","Noite"],
+    pse: ["0 - Repouso","1 - Muito fácil","2 - Fácil","3 - Moderado","4 - Um pouco difícil","5 - Difícil","6 - Um pouco mais difícil","7 - Muito difícil","8 - Muito muito difícil","9 - Muito muito muito difícil","10 - Máximo extremo"]
+  };
+
+  function lerLink(){
+    try{
+      var h = location.hash.replace(/^#/, "");
+      if (!h) return null;
+      var b = h.replace(/-/g,"+").replace(/_/g,"/");
+      while (b.length % 4) b += "=";
+      var bin = atob(b), bytes = new Uint8Array(bin.length);
+      for (var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }catch(e){ return null; }
+  }
+  var cfg = lerLink();
+  var tela = document.getElementById("tela");
+  if (!cfg || !cfg.e || !cfg.x){
+    document.getElementById("rodape").style.display = "none";
+    tela.innerHTML = '<div class="erro">Este link está incompleto. Use o link "Registrar treino" da sua planilha, ou fale com o Ivan.</div>';
+    return;
+  }
+
+  var CHAVE = "posTreino:" + cfg.e.toLowerCase();
+  var memoria = {};
+  try{ memoria = JSON.parse(localStorage.getItem(CHAVE) || "{}"); }catch(e){}
+
+  function fmt(v){ return (Math.round(v*100)/100).toString().replace(".", ","); }
+  function num(s){ var v = parseFloat(String(s).replace(",", ".")); return isNaN(v) ? null : v; }
+  function hoje(){ var d = new Date(); return { y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate() }; }
+
+  var ex = cfg.x.map(function(par){
+    var nome = par[0], doLink = par[1];
+    var lembrado = memoria[nome];
+    var base = (lembrado != null) ? lembrado : doLink;
+    return { nome:nome, base:base, valor:base, pulado:false };
+  });
+
+  var r = { tqr:null, sono:null, dorMusc:null, estresse:null, fadiga:null, tipo:["Treino de força"], horario:null,
+            duracao:null, pse:null, dor:"", distancia:"", obs:"" };
+  var h0 = new Date().getHours();
+  r.horario = h0 < 12 ? "Manhã" : (h0 < 18 ? "Tarde" : "Noite");
+
+  var primeiroNome = (cfg.n || "").split(" ")[0];
+  document.getElementById("ola").textContent = "Oi" + (primeiroNome ? ", " + primeiroNome : "") + "!";
+  document.getElementById("sub").textContent = cfg.t ? "Registro do " + cfg.t : "Registro do treino";
+
+  var TELAS = ["bemEstar", "pesos", "sessao", "conferir"];
+  var atual = 0;
+
+  function botoes(campo, lista, numeros){
+    return '<div class="opcoes'+(numeros?' numeros':'')+'" data-campo="'+campo+'">' + lista.map(function(o){
+      var rot = Array.isArray(o) ? o[0] : o, val = Array.isArray(o) ? o[1] : o;
+      var sel = campo === "tipo" ? r.tipo.indexOf(val) !== -1 : r[campo] === val;
+      return '<button type="button" data-valor="'+val.replace(/"/g,"&quot;")+'" class="'+(sel?'sel':'')+'">'+rot+'</button>';
+    }).join('') + '</div>';
+  }
+  function pergunta(rot, html, dica, campo){
+    return '<div class="pergunta"><div class="rot">'+rot+'</div>'+(dica?'<div class="dica">'+dica+'</div>':'')+html+
+      (campo?'<div class="falta" data-falta="'+campo+'">Escolha uma opção.</div>':'')+'</div>';
+  }
+
+  var desenhar = {
+    bemEstar: function(){
+      return '<h2>Como você estava antes do treino?</h2>'+
+        (cfg.teste ? '<div class="aviso-teste">Página de teste. O envio vai para a planilha com o seu e-mail.</div>' : '')+
+        pergunta("Recuperação", botoes("tqr", OP.tqr), "Quão recuperado(a) você se sentia para treinar?", "tqr")+
+        pergunta("Sono", botoes("sono", OP.sono), "", "sono")+
+        pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "", "dorMusc")+
+        pergunta("Estresse", botoes("estresse", OP.estresse), "", "estresse")+
+        pergunta("Cansaço", botoes("fadiga", OP.fadiga), "", "fadiga");
+    },
+    pesos: function(){
+      var forca = r.tipo.indexOf("Treino de força") !== -1;
+      var html = '<h2>O que você treinou?</h2>'+
+        pergunta("Tipo de treino", botoes("tipo", OP.tipo), "Pode marcar mais de um.", "tipo");
+      if (!forca) return html;
+      html += '<h2 style="margin-top:6px;">Pesos de hoje</h2><div class="dica" style="margin-bottom:12px;">Já está o peso da última vez. Se mudou, use + e −. Para número quebrado (ex.: 12,5), toque no número e escreva.</div>';
+      ex.forEach(function(e, i){
+        var mudou = e.base != null && e.valor !== e.base;
+        html += '<div class="ex'+(mudou?' mudou':'')+(e.pulado?' pulado':'')+'" data-i="'+i+'">'+
+          '<div class="nome">'+e.nome+'</div>'+
+          '<div class="ultimo">'+(e.base != null ? 'Última vez: '+fmt(e.base)+' kg' : 'Primeira vez: escreva o peso')+'</div>'+
+          '<div class="ajuste"><button type="button" data-menos="'+i+'" aria-label="Diminuir">−</button>'+
+          '<input inputmode="decimal" data-peso="'+i+'" value="'+(e.valor != null ? fmt(e.valor) : '')+'">'+
+          '<span class="kg">kg</span><button type="button" data-mais="'+i+'" aria-label="Aumentar">+</button></div>'+
+          '<label class="naofiz"><input type="checkbox" data-pular="'+i+'"'+(e.pulado?' checked':'')+'> Não fiz este exercício hoje</label>'+
+        '</div>';
+      });
+      return html;
+    },
+    sessao: function(){
+      return '<h2>Como foi o treino?</h2>'+
+        pergunta("Esforço do treino", botoes("pse", OP.pse.map(function(o){ return [o.split(" - ")[0], o]; }), true),
+          "0 = repouso, 10 = máximo esforço", "pse")+
+        (r.pse ? '<div class="dica" style="margin-top:-14px; margin-bottom:18px;">'+r.pse.split(" - ")[1]+'</div>' : '')+
+        pergunta("Quanto tempo durou?", '<div class="ajuste"><button type="button" data-tempo="-5">−</button>'+
+          '<input inputmode="numeric" id="duracao" value="'+(r.duracao||'')+'" placeholder="0"><span class="kg">min</span>'+
+          '<button type="button" data-tempo="5">+</button></div>', "Em minutos. Ex.: 1 hora e 15 = 75", "duracao")+
+        pergunta("Horário do treino", botoes("horario", OP.horario), "", "horario")+
+        pergunta("Sentiu alguma dor? (de 0 a 10)", '<input type="number" inputmode="numeric" id="dor" min="0" max="10" value="'+r.dor+'" placeholder="Deixe em branco se não teve dor">')+
+        (r.tipo.some(function(t){ return t !== "Treino de força" && t !== "Alongamento"; }) ?
+          pergunta("Distância (km)", '<input type="text" inputmode="decimal" id="distancia" value="'+r.distancia+'" placeholder="Se souber">') : '')+
+        pergunta("Quer contar alguma coisa ao Ivan?", '<textarea id="obs" rows="3" placeholder="Opcional">'+r.obs+'</textarea>');
+    },
+    conferir: function(){
+      var forca = r.tipo.indexOf("Treino de força") !== -1;
+      var pesos = forca ? ex.filter(function(e){ return !e.pulado && e.valor != null; }).map(function(e){ return '<div>'+e.nome+': <b>'+fmt(e.valor)+' kg</b></div>'; }).join('') : '';
+      return '<h2>Confira antes de enviar</h2><div class="resumo">'+
+        '<div><b>Treino:</b> '+r.tipo.join(", ")+'</div>'+
+        '<div><b>Duração:</b> '+r.duracao+' min · <b>Esforço:</b> '+r.pse+'</div>'+
+        '<div><b>Recuperação:</b> '+r.tqr.replace(/^\d+ - /,"")+' · <b>Sono:</b> '+r.sono+'</div>'+
+        (r.dor !== "" ? '<div><b>Dor:</b> '+r.dor+' de 10</div>' : '')+
+        (pesos ? '<div style="margin-top:10px;"><b>Pesos</b></div>'+pesos : '')+
+        (r.obs ? '<div style="margin-top:10px;"><b>Recado:</b> '+r.obs.replace(/</g,"&lt;")+'</div>' : '')+
+      '</div>';
+    }
+  };
+
+  function pintar(){
+    document.getElementById("passos").innerHTML = TELAS.map(function(_, i){ return '<span class="'+(i<=atual?'feito':'')+'"></span>'; }).join('');
+    tela.innerHTML = desenhar[TELAS[atual]]();
+    document.getElementById("voltar").style.visibility = atual === 0 ? "hidden" : "visible";
+    document.getElementById("seguir").textContent = atual === TELAS.length-1 ? "Enviar" : "Continuar";
+    ligar();
+    window.scrollTo(0,0);
+  }
+
+  function ligar(){
+    tela.querySelectorAll(".opcoes").forEach(function(g){
+      var campo = g.dataset.campo;
+      g.querySelectorAll("button").forEach(function(b){
+        b.addEventListener("click", function(){
+          var v = b.dataset.valor;
+          if (campo === "tipo"){
+            var i = r.tipo.indexOf(v);
+            if (i === -1) r.tipo.push(v); else r.tipo.splice(i,1);
+            pintar(); return;
+          }
+          r[campo] = v;
+          if (campo === "pse") { pintar(); return; }
+          g.querySelectorAll("button").forEach(function(x){ x.classList.toggle("sel", x === b); });
+          var f = tela.querySelector('[data-falta="'+campo+'"]'); if (f) f.classList.remove("ver");
+        });
+      });
+    });
+    tela.querySelectorAll("[data-mais],[data-menos]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var i = Number(b.dataset.mais != null ? b.dataset.mais : b.dataset.menos);
+        var passo = b.dataset.mais != null ? 1 : -1;
+        var atualV = ex[i].valor != null ? ex[i].valor : 0;
+        ex[i].valor = Math.max(0, Math.round((atualV + passo)*100)/100);
+        pintar();
+      });
+    });
+    tela.querySelectorAll("[data-peso]").forEach(function(inp){
+      inp.addEventListener("change", function(){ ex[Number(inp.dataset.peso)].valor = num(inp.value); pintar(); });
+    });
+    tela.querySelectorAll("[data-pular]").forEach(function(c){
+      c.addEventListener("change", function(){ ex[Number(c.dataset.pular)].pulado = c.checked; pintar(); });
+    });
+    tela.querySelectorAll("[data-tempo]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var v = (Number(r.duracao)||0) + Number(b.dataset.tempo);
+        r.duracao = Math.max(0, v) || null; pintar();
+      });
+    });
+    var d = document.getElementById("duracao"); if (d) d.addEventListener("input", function(){ r.duracao = parseInt(d.value,10) || null; });
+    var dor = document.getElementById("dor"); if (dor) dor.addEventListener("input", function(){ r.dor = dor.value; });
+    var dist = document.getElementById("distancia"); if (dist) dist.addEventListener("input", function(){ r.distancia = dist.value; });
+    var obs = document.getElementById("obs"); if (obs) obs.addEventListener("input", function(){ r.obs = obs.value; });
+  }
+
+  function validar(){
+    var faltando = [];
+    if (TELAS[atual] === "bemEstar") ["tqr","sono","dorMusc","estresse","fadiga"].forEach(function(c){ if (!r[c]) faltando.push(c); });
+    if (TELAS[atual] === "pesos" && !r.tipo.length) faltando.push("tipo");
+    if (TELAS[atual] === "sessao"){ ["pse","horario"].forEach(function(c){ if (!r[c]) faltando.push(c); }); if (!r.duracao) faltando.push("duracao"); }
+    faltando.forEach(function(c){ var f = tela.querySelector('[data-falta="'+c+'"]'); if (f){ f.classList.add("ver"); } });
+    if (faltando.length){ var p = tela.querySelector('[data-falta="'+faltando[0]+'"]'); if (p) p.scrollIntoView({behavior:"smooth", block:"center"}); }
+    return !faltando.length;
+  }
+
+  function textoPesos(){
+    // Mesmo formato que a Central já lê: "Nome: peso" por linha. Exercício pulado vai como "não fiz".
+    if (r.tipo.indexOf("Treino de força") === -1) return "-";
+    return ex.map(function(e){ return e.nome + ": " + (e.pulado ? "não fiz" : (e.valor != null ? fmt(e.valor) : "")); }).join("\n");
+  }
+
+  function enviar(){
+    var btn = document.getElementById("seguir");
+    btn.disabled = true; btn.textContent = "Enviando…";
+    var d = hoje(), dados = new URLSearchParams();
+    dados.append("emailAddress", cfg.e);
+    dados.append(E.data+"_year", d.y); dados.append(E.data+"_month", d.m); dados.append(E.data+"_day", d.d);
+    ["tqr","sono","dorMusc","estresse","fadiga","horario","pse"].forEach(function(c){ dados.append(E[c], r[c]); });
+    r.tipo.forEach(function(t){ dados.append(E.tipo, t); });
+    dados.append(E.peso, textoPesos());
+    dados.append(E.duracao+"_hour", Math.floor(r.duracao/60)); dados.append(E.duracao+"_minute", r.duracao%60); dados.append(E.duracao+"_second", 0);
+    if (r.dor !== "") dados.append(E.dor, r.dor);
+    if (r.distancia) dados.append(E.distancia, r.distancia);
+    if (r.obs) dados.append(E.obs, r.obs);
+    dados.append("fvv", "1"); dados.append("pageHistory", "0,1,2");
+    // O Google não devolve confirmação legível para envios de outra página (modo "no-cors"). Erro de
+    // rede ainda é detectado; por isso a tela final mostra o resumo do que foi enviado.
+    fetch(FORM, { method:"POST", mode:"no-cors", body:dados }).then(function(){
+      ex.forEach(function(e){ if (!e.pulado && e.valor != null) memoria[e.nome] = e.valor; });
+      try{ localStorage.setItem(CHAVE, JSON.stringify(memoria)); }catch(e){}
+      document.getElementById("rodape").style.display = "none";
+      document.getElementById("passos").innerHTML = "";
+      tela.innerHTML = '<div class="fim"><div class="ok">✅</div><h2>Treino registrado!</h2><p>Obrigado'+(primeiroNome?', '+primeiroNome:'')+'. O Ivan já vai ver.</p><p class="dica">Os pesos de hoje ficam guardados para a próxima vez.</p></div>';
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "Tentar de novo";
+      tela.insertAdjacentHTML("afterbegin", '<div class="erro" style="margin-bottom:14px;">Não consegui enviar. Confira se a internet está ligada e toque em "Tentar de novo".</div>');
+    });
+  }
+
+  document.getElementById("voltar").addEventListener("click", function(){ if (atual > 0){ atual--; pintar(); } });
+  document.getElementById("seguir").addEventListener("click", function(){
+    if (atual === TELAS.length-1){ enviar(); return; }
+    if (!validar()) return;
+    atual++; pintar();
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>
