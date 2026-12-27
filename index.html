@@ -92,6 +92,8 @@
     dorMusc: ["Nenhuma","Pouca","Moderada","Intensa"],
     estresse: ["Nenhum","Leve","Moderado","Alto","Muito alto"],
     fadiga: ["Nenhuma","Leve","Moderada","Alta","Muito alta"],
+    prontidao: ["Muito pronto(a)","Pronto(a)","Mais ou menos pronto(a)","Pouco pronto(a)","Nada pronto(a)"],
+    folgaReps: ["Sim, com a folga combinada","Sim, mas terminei mais perto do limite do que o combinado","Não consegui completar as repetições","Diminuí o peso para conseguir completar"],
     tipo: ["Treino de força","Esteira","Pista ou parque","Bike","HIIT","Remo-ergômetro","Remo (água)","Natação","Alongamento"],
     horario: ["Manhã","Tarde","Noite"],
     pse: ["0 - Repouso","1 - Muito fácil","2 - Fácil","3 - Moderado","4 - Um pouco difícil","5 - Difícil","6 - Um pouco mais difícil","7 - Muito difícil","8 - Muito muito difícil","9 - Muito muito muito difícil","10 - Máximo extremo"]
@@ -133,7 +135,7 @@
     return { nome:nome, base:base, valor:base, pulado:false };
   });
 
-  var r = { tqr:null, sono:null, dorMusc:null, estresse:null, fadiga:null, tipo:["Treino de força"], horario:null,
+  var r = { tqr:null, sono:null, dorMusc:null, estresse:null, fadiga:null, prontidao:null, folgaReps:null, tipo:["Treino de força"], horario:null,
             duracao:null, pse:null, dor:"", distancia:"", obs:"" };
   var h0 = new Date().getHours();
   r.horario = h0 < 12 ? "Manhã" : (h0 < 18 ? "Tarde" : "Noite");
@@ -168,7 +170,8 @@
         pergunta("Sono", botoes("sono", OP.sono), "", "sono")+
         pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "", "dorMusc")+
         pergunta("Estresse", botoes("estresse", OP.estresse), "", "estresse")+
-        pergunta("Cansaço", botoes("fadiga", OP.fadiga), "", "fadiga");
+        pergunta("Cansaço", botoes("fadiga", OP.fadiga), "", "fadiga")+
+        pergunta("Prontidão", botoes("prontidao", OP.prontidao), "Antes de começar o treino de hoje, o quanto você se sentia pronto(a) para treinar?", "prontidao");
     },
     pesos: function(){
       var forca = r.tipo.indexOf("Treino de força") !== -1;
@@ -187,6 +190,7 @@
           '<label class="naofiz"><input type="checkbox" data-pular="'+i+'"'+(e.pulado?' checked':'')+'> Não fiz este exercício hoje</label>'+
         '</div>';
       });
+      html += pergunta("Conseguiu fazer as repetições previstas?", botoes("folgaReps", OP.folgaReps), "", "folgaReps");
       return html;
     },
     sessao: function(){
@@ -289,8 +293,9 @@
 
   function validar(){
     var faltando = [];
-    if (TELAS[atual] === "bemEstar") ["tqr","sono","dorMusc","estresse","fadiga"].forEach(function(c){ if (!r[c]) faltando.push(c); });
+    if (TELAS[atual] === "bemEstar") ["tqr","sono","dorMusc","estresse","fadiga","prontidao"].forEach(function(c){ if (!r[c]) faltando.push(c); });
     if (TELAS[atual] === "pesos" && !r.tipo.length) faltando.push("tipo");
+    if (TELAS[atual] === "pesos" && r.tipo.indexOf("Treino de força") !== -1 && !r.folgaReps) faltando.push("folgaReps");
     if (TELAS[atual] === "sessao"){ ["pse","horario"].forEach(function(c){ if (!r[c]) faltando.push(c); }); if (!r.duracao) faltando.push("duracao"); }
     faltando.forEach(function(c){ var f = tela.querySelector('[data-falta="'+c+'"]'); if (f){ f.classList.add("ver"); } });
     if (faltando.length){ var p = tela.querySelector('[data-falta="'+faltando[0]+'"]'); if (p) p.scrollIntoView({behavior:"smooth", block:"center"}); }
@@ -315,7 +320,10 @@
     dados.append(E.duracao+"_hour", Math.floor(r.duracao/60)); dados.append(E.duracao+"_minute", r.duracao%60); dados.append(E.duracao+"_second", 0);
     if (r.dor !== "") dados.append(E.dor, r.dor);
     if (r.distancia) dados.append(E.distancia, r.distancia);
-    if (r.obs) dados.append(E.obs, r.obs);
+    // Prontidão e repetições previstas não têm campo próprio no Form: vão no fim da observação, numa
+    // etiqueta que a Central lê e retira (separarEtiquetaPosTreino). Mudou o formato aqui, mude lá.
+    var etiqueta = "[Prontidão: " + r.prontidao + " | Repetições: " + (r.tipo.indexOf("Treino de força") !== -1 ? r.folgaReps : "-") + "]";
+    dados.append(E.obs, (r.obs.trim() ? r.obs.trim() + " " : "") + etiqueta);
     dados.append("fvv", "1"); dados.append("pageHistory", "0,1,2");
     // O Google não devolve confirmação legível para envios de outra página (modo "no-cors"). Erro de
     // rede ainda é detectado; por isso a tela final mostra o resumo do que foi enviado.
