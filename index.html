@@ -44,7 +44,7 @@
   .ex .naofiz{ margin-top:10px; font-size:16px; display:flex; gap:8px; align-items:center; }
   .ex .naofiz input{ width:24px; height:24px; }
   .ex.pulado .ajuste{ opacity:.35; pointer-events:none; }
-  textarea, input[type=text], input[type=number]{ width:100%; font-size:19px; padding:12px; border:2px solid var(--linha); border-radius:12px; font-family:inherit; }
+  textarea, input[type=text], input[type=number], input[type=date]{ width:100%; min-height:54px; font-size:19px; padding:12px; border:2px solid var(--linha); border-radius:12px; font-family:inherit; }
   .rodape{ position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--linha); padding:12px 20px; display:flex; gap:10px; }
   .rodape button{ flex:1; min-height:58px; font-size:20px; border-radius:14px; border:2px solid var(--verde); cursor:pointer; font-weight:700; }
   .btn-voltar{ background:#fff; color:var(--verde); flex:0 0 35% !important; }
@@ -138,7 +138,7 @@
   }
   function dataBR(v){ return v ? v.split("-").reverse().join("/") : ""; }
   function diaValido(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v||"") && v <= iso(0) && v >= iso(DIAS_ATRAS); }
-  function ehHoje(){ return !r.dia || r.dia === iso(0); }
+  function ehHoje(){ return r.dia ? r.dia === iso(0) : !r.outroDia; }
   function horarioDeAgora(){ var h = new Date().getHours(); return h < 12 ? "Manhã" : (h < 18 ? "Tarde" : "Noite"); }
 
   var ex = cfg.x.map(function(par){
