@@ -216,12 +216,12 @@
         // é a MESMA do Google Form, mantida por decisão do Ivan (09/12/2026) só como apoio visual —
         // ela não é um instrumento validado; o dado é o número. O rodapé da imagem, que dizia
         // "validado (IASP)", é cortado no CSS. Em branco = não sentiu dor (igual ao Form).
-        pergunta("Sentiu alguma dor? (de 0 a 10)", '<div class="img-dor"><img src="escala-dor.jpg" alt="Carinhas de sem dor até pior dor possível, sobre uma linha de 0 a 10"></div>'+
+        pergunta("Sentiu alguma dor durante o treino? (de 0 a 10)", '<div class="img-dor"><img src="escala-dor.jpg" alt="Carinhas de sem dor até pior dor possível, sobre uma linha de 0 a 10"></div>'+
           '<div class="opcoes numeros dor" data-campo="dor">'+[0,1,2,3,4,5,6,7,8,9,10].map(function(n){
             return '<button type="button" data-valor="'+n+'" class="'+(r.dor===String(n)?'sel':'')+'">'+n+'</button>';
           }).join('')+'</div>'+
           '<div class="ancoras"><span>Sem dor</span><span>Pior dor imaginável</span></div>',
-          "Se não sentiu dor nenhuma, pode pular. Toque de novo no número para desmarcar.")+
+          "Marque dor em articulação (joelho, ombro, quadril), na coluna ou no local de uma lesão. Não conte a queimação do esforço nem o músculo dolorido de treinos anteriores. Se não sentiu, pode pular. Toque de novo no número para desmarcar.")+
         (r.tipo.some(function(t){ return t !== "Treino de força" && t !== "Alongamento"; }) ?
           pergunta("Distância (km)", '<input type="text" inputmode="decimal" id="distancia" value="'+r.distancia+'" placeholder="Se souber">') : '')+
         pergunta("Quer contar alguma coisa ao Ivan?", '<textarea id="obs" rows="3" placeholder="Opcional">'+r.obs+'</textarea>');
