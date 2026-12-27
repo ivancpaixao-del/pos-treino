@@ -58,6 +58,8 @@
   .fim{ text-align:center; padding-top:30px; }
   .fim .ok{ font-size:64px; }
   .aviso-teste{ background:#FFF4D6; border:2px solid #E9B949; border-radius:12px; padding:10px 12px; font-size:15px; margin-bottom:14px; }
+  .aviso-momento{ background:var(--verde-claro); border-left:6px solid var(--verde); border-radius:12px; padding:14px 16px; margin-bottom:22px; }
+  .aviso-momento .tit{ font-size:21px; font-weight:700; color:var(--verde); }
   .erro{ background:#FBE9E5; border:2px solid var(--alerta); border-radius:12px; padding:14px; }
 </style>
 </head>
@@ -162,20 +164,22 @@
   var desenhar = {
     bemEstar: function(){
       return '<h2>Como você estava antes do treino?</h2>'+
+        // O aluno de planilha preenche no fim, mas esta tela é sobre o pré-treino (pedido do Ivan, 27/12/2026).
+        '<div class="aviso-momento"><div class="tit">Volte ao momento antes do treino</div>Você está preenchendo depois de treinar, mas responda esta parte pensando em como estava <b>antes de começar</b>. Não considere o cansaço do treino de hoje.</div>'+
         (cfg.teste ? '<div class="aviso-teste">Página de teste. O envio vai para a planilha com o seu e-mail.</div>' : '')+
         pergunta("Recuperação", '<div class="opcoes borg" data-campo="tqr">'+OP.tqr.map(function(o){
             var p = o.split(" - ");
             return '<button type="button" data-valor="'+o+'" class="'+(r.tqr===o?'sel':'')+'"><span class="n">'+p[0]+'</span><span class="d">'+(p[1]||'')+'</span></button>';
           }).join('')+'</div>', "Escala de recuperação (TQR). Quão recuperado(a) você se sentia para começar o treino?", "tqr")+
-        pergunta("Sono", botoes("sono", OP.sono), "", "sono")+
-        pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "", "dorMusc")+
-        pergunta("Estresse", botoes("estresse", OP.estresse), "", "estresse")+
-        pergunta("Cansaço", botoes("fadiga", OP.fadiga), "", "fadiga")+
+        pergunta("Sono", botoes("sono", OP.sono), "Como foi a sua última noite de sono?", "sono")+
+        pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "Antes de começar, como estava a sua dor muscular?", "dorMusc")+
+        pergunta("Estresse", botoes("estresse", OP.estresse), "Antes de começar, como estava o seu estresse?", "estresse")+
+        pergunta("Cansaço", botoes("fadiga", OP.fadiga), "Antes de começar, o quanto você já estava cansado(a)?", "fadiga")+
         pergunta("Prontidão", botoes("prontidao", OP.prontidao), "Antes de começar o treino de hoje, o quanto você se sentia pronto(a) para treinar?", "prontidao");
     },
     pesos: function(){
       var forca = r.tipo.indexOf("Treino de força") !== -1;
-      var html = '<h2>O que você treinou?</h2>'+
+      var html = '<div class="aviso-momento"><div class="tit">Agora responda sobre o treino que você fez.</div></div><h2>O que você treinou?</h2>'+
         pergunta("Tipo de treino", botoes("tipo", OP.tipo), "Pode marcar mais de um.", "tipo");
       if (!forca) return html;
       html += '<h2 style="margin-top:6px;">Pesos de hoje</h2><div class="dica" style="margin-bottom:12px;">Já está o peso da última vez. Se mudou, use + e −. Para número quebrado (ex.: 12,5), toque no número e escreva.</div>';
