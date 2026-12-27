@@ -128,7 +128,18 @@
 
   function fmt(v){ return (Math.round(v*100)/100).toString().replace(".", ","); }
   function num(s){ var v = parseFloat(String(s).replace(",", ".")); return isNaN(v) ? null : v; }
-  function hoje(){ var d = new Date(); return { y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate() }; }
+  // Data do treino (r.dia, "aaaa-mm-dd"), separada da data de preenchimento, que o Form carimba sozinho no
+  // envio. Pedido do Ivan, 27/12/2026: muitos preenchem no dia seguinte. Nada vem marcado, para ninguém
+  // mandar "hoje" sem perceber. Não aceita data futura nem de mais de 60 dias atrás (erro de digitação).
+  var DIAS_ATRAS = 60;
+  function iso(menosDias){
+    var d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - (menosDias||0));
+    return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+  }
+  function dataBR(v){ return v ? v.split("-").reverse().join("/") : ""; }
+  function diaValido(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v||"") && v <= iso(0) && v >= iso(DIAS_ATRAS); }
+  function ehHoje(){ return !r.dia || r.dia === iso(0); }
+  function horarioDeAgora(){ var h = new Date().getHours(); return h < 12 ? "Manhã" : (h < 18 ? "Tarde" : "Noite"); }
 
   var ex = cfg.x.map(function(par){
     var nome = par[0], doLink = par[1];
@@ -137,10 +148,9 @@
     return { nome:nome, base:base, valor:base, pulado:false };
   });
 
-  var r = { tqr:null, sono:null, dorMusc:null, estresse:null, fadiga:null, prontidao:null, folgaReps:null, tipo:["Treino de força"], horario:null,
+  var r = { dia:null, outroDia:false, tqr:null, sono:null, dorMusc:null, estresse:null, fadiga:null, prontidao:null, folgaReps:null, tipo:["Treino de força"], horario:null,
             duracao:null, pse:null, dor:"", distancia:"", obs:"" };
-  var h0 = new Date().getHours();
-  r.horario = h0 < 12 ? "Manhã" : (h0 < 18 ? "Tarde" : "Noite");
+  r.horario = horarioDeAgora();
 
   var primeiroNome = (cfg.n || "").split(" ")[0];
   document.getElementById("ola").textContent = "Oi" + (primeiroNome ? ", " + primeiroNome : "") + "!";
@@ -161,28 +171,39 @@
       (campo?'<div class="falta" data-falta="'+campo+'">Escolha uma opção.</div>':'')+'</div>';
   }
 
+  function perguntaDia(){
+    var op = r.outroDia ? "outro" : (r.dia === iso(0) ? "hoje" : (r.dia === iso(1) ? "ontem" : ""));
+    return '<div class="pergunta"><div class="rot">Quando você fez este treino?</div>'+
+      '<div class="dica">Hoje é '+dataBR(iso(0))+'. Marque o dia do treino, mesmo que esteja preenchendo depois.</div>'+
+      '<div class="opcoes" data-campo="dia">'+[["Hoje","hoje"],["Ontem","ontem"],["Outro dia","outro"]].map(function(o){
+        return '<button type="button" data-valor="'+o[1]+'" class="'+(op===o[1]?'sel':'')+'">'+o[0]+'</button>';
+      }).join('')+'</div>'+
+      (r.outroDia ? '<input type="date" id="dia" aria-label="Data do treino" min="'+iso(DIAS_ATRAS)+'" max="'+iso(0)+'" value="'+(r.dia||'')+'" style="margin-top:10px;">' : '')+
+      '<div class="falta" data-falta="dia">'+(r.outroDia ? 'Escolha a data do treino. Ela não pode ser depois de hoje nem de mais de '+DIAS_ATRAS+' dias atrás.' : 'Escolha uma opção.')+'</div></div>';
+  }
+
   var desenhar = {
     bemEstar: function(){
-      return '<h2>Como você estava antes do treino?</h2>'+
+      return perguntaDia()+'<h2>Como você estava antes do treino?</h2>'+
         // O aluno de planilha preenche no fim, mas esta tela é sobre o pré-treino (pedido do Ivan, 27/12/2026).
-        '<div class="aviso-momento"><div class="tit">Volte ao momento antes do treino</div>Você está preenchendo depois de treinar, mas responda esta parte pensando em como estava <b>antes de começar</b>. Não considere o cansaço do treino de hoje.</div>'+
+        '<div class="aviso-momento"><div class="tit">Volte ao momento antes do treino</div>Você está preenchendo depois de treinar, mas responda esta parte pensando em como estava <b>antes de começar</b>. Não considere o cansaço do treino'+(ehHoje()?' de hoje':'')+'.</div>'+
         (cfg.teste ? '<div class="aviso-teste">Página de teste. O envio vai para a planilha com o seu e-mail.</div>' : '')+
         pergunta("Recuperação", '<div class="opcoes borg" data-campo="tqr">'+OP.tqr.map(function(o){
             var p = o.split(" - ");
             return '<button type="button" data-valor="'+o+'" class="'+(r.tqr===o?'sel':'')+'"><span class="n">'+p[0]+'</span><span class="d">'+(p[1]||'')+'</span></button>';
           }).join('')+'</div>', "Escala de recuperação (TQR). Quão recuperado(a) você se sentia para começar o treino?", "tqr")+
-        pergunta("Sono", botoes("sono", OP.sono), "Como foi a sua última noite de sono?", "sono")+
+        pergunta("Sono", botoes("sono", OP.sono), ehHoje() ? "Como foi a sua última noite de sono?" : "Como foi a noite de sono antes desse treino?", "sono")+
         pergunta("Dor muscular", botoes("dorMusc", OP.dorMusc), "Antes de começar, como estava a sua dor muscular?", "dorMusc")+
         pergunta("Estresse", botoes("estresse", OP.estresse), "Antes de começar, como estava o seu estresse?", "estresse")+
         pergunta("Cansaço", botoes("fadiga", OP.fadiga), "Antes de começar, o quanto você já estava cansado(a)?", "fadiga")+
-        pergunta("Prontidão", botoes("prontidao", OP.prontidao), "Antes de começar o treino de hoje, o quanto você se sentia pronto(a) para treinar?", "prontidao");
+        pergunta("Prontidão", botoes("prontidao", OP.prontidao), "Antes de começar o treino"+(ehHoje()?" de hoje":"")+", o quanto você se sentia pronto(a) para treinar?", "prontidao");
     },
     pesos: function(){
       var forca = r.tipo.indexOf("Treino de força") !== -1;
       var html = '<div class="aviso-momento"><div class="tit">Agora responda sobre o treino que você fez.</div></div><h2>O que você treinou?</h2>'+
         pergunta("Tipo de treino", botoes("tipo", OP.tipo), "Pode marcar mais de um.", "tipo");
       if (!forca) return html;
-      html += '<h2 style="margin-top:6px;">Pesos de hoje</h2><div class="dica" style="margin-bottom:12px;">Já está o peso da última vez. Se mudou, use + e −. Para número quebrado (ex.: 12,5), toque no número e escreva.</div>';
+      html += '<h2 style="margin-top:6px;">Pesos '+(ehHoje()?'de hoje':'desse treino')+'</h2><div class="dica" style="margin-bottom:12px;">Já está o peso da última vez. Se mudou, use + e −. Para número quebrado (ex.: 12,5), toque no número e escreva.</div>';
       ex.forEach(function(e, i){
         var mudou = e.base != null && e.valor !== e.base;
         html += '<div class="ex'+(mudou?' mudou':'')+(e.pulado?' pulado':'')+'" data-i="'+i+'">'+
@@ -191,7 +212,7 @@
           '<div class="ajuste"><button type="button" data-menos="'+i+'" aria-label="Diminuir">−</button>'+
           '<input inputmode="decimal" data-peso="'+i+'" value="'+(e.valor != null ? fmt(e.valor) : '')+'">'+
           '<span class="kg">kg</span><button type="button" data-mais="'+i+'" aria-label="Aumentar">+</button></div>'+
-          '<label class="naofiz"><input type="checkbox" data-pular="'+i+'"'+(e.pulado?' checked':'')+'> Não fiz este exercício hoje</label>'+
+          '<label class="naofiz"><input type="checkbox" data-pular="'+i+'"'+(e.pulado?' checked':'')+'> Não fiz este exercício'+(ehHoje()?' hoje':'')+'</label>'+
         '</div>';
       });
       html += pergunta("Conseguiu fazer as repetições previstas?", botoes("folgaReps", OP.folgaReps), "", "folgaReps");
@@ -230,6 +251,7 @@
       var forca = r.tipo.indexOf("Treino de força") !== -1;
       var pesos = forca ? ex.filter(function(e){ return !e.pulado && e.valor != null; }).map(function(e){ return '<div>'+e.nome+': <b>'+fmt(e.valor)+' kg</b></div>'; }).join('') : '';
       return '<h2>Confira antes de enviar</h2><div class="resumo">'+
+        '<div><b>Data do treino:</b> '+dataBR(r.dia)+' · <b>Preenchido em:</b> '+dataBR(iso(0))+'</div>'+
         '<div><b>Treino:</b> '+r.tipo.join(", ")+'</div>'+
         '<div><b>Duração:</b> '+r.duracao+' min · <b>Esforço:</b> '+(function(){ var n = parseInt(r.pse,10); return n + (BORG[n] ? ' ('+BORG[n]+')' : ''); })()+'</div>'+
         '<div><b>Recuperação:</b> '+r.tqr+' ·<b>Sono:</b> '+r.sono+'</div>'+
@@ -255,6 +277,13 @@
       g.querySelectorAll("button").forEach(function(b){
         b.addEventListener("click", function(){
           var v = b.dataset.valor;
+          if (campo === "dia"){
+            r.outroDia = v === "outro";
+            r.dia = v === "hoje" ? iso(0) : (v === "ontem" ? iso(1) : null);
+            // O horário só vem marcado quando o treino foi hoje; em outro dia o aluno escolhe.
+            r.horario = v === "hoje" ? horarioDeAgora() : null;
+            pintar(); return;
+          }
           if (campo === "tipo"){
             var i = r.tipo.indexOf(v);
             if (i === -1) r.tipo.push(v); else r.tipo.splice(i,1);
@@ -289,6 +318,11 @@
         r.duracao = Math.max(0, v) || null; pintar();
       });
     });
+    var dia = document.getElementById("dia");
+    if (dia) dia.addEventListener("change", function(){
+      r.dia = dia.value || null;
+      var fd = tela.querySelector('[data-falta="dia"]'); if (fd) fd.classList.toggle("ver", !!r.dia && !diaValido(r.dia));
+    });
     var d = document.getElementById("duracao"); if (d) d.addEventListener("input", function(){ r.duracao = parseInt(d.value,10) || null; });
     var dor = document.getElementById("dor"); if (dor) dor.addEventListener("input", function(){ r.dor = dor.value; });
     var dist = document.getElementById("distancia"); if (dist) dist.addEventListener("input", function(){ r.distancia = dist.value; });
@@ -297,6 +331,7 @@
 
   function validar(){
     var faltando = [];
+    if (TELAS[atual] === "bemEstar" && !diaValido(r.dia)) faltando.push("dia");
     if (TELAS[atual] === "bemEstar") ["tqr","sono","dorMusc","estresse","fadiga","prontidao"].forEach(function(c){ if (!r[c]) faltando.push(c); });
     if (TELAS[atual] === "pesos" && !r.tipo.length) faltando.push("tipo");
     if (TELAS[atual] === "pesos" && r.tipo.indexOf("Treino de força") !== -1 && !r.folgaReps) faltando.push("folgaReps");
@@ -315,9 +350,9 @@
   function enviar(){
     var btn = document.getElementById("seguir");
     btn.disabled = true; btn.textContent = "Enviando…";
-    var d = hoje(), dados = new URLSearchParams();
+    var d = r.dia.split("-").map(Number), dados = new URLSearchParams();
     dados.append("emailAddress", cfg.e);
-    dados.append(E.data+"_year", d.y); dados.append(E.data+"_month", d.m); dados.append(E.data+"_day", d.d);
+    dados.append(E.data+"_year", d[0]); dados.append(E.data+"_month", d[1]); dados.append(E.data+"_day", d[2]);
     ["tqr","sono","dorMusc","estresse","fadiga","horario","pse"].forEach(function(c){ dados.append(E[c], r[c]); });
     r.tipo.forEach(function(t){ dados.append(E.tipo, t); });
     dados.append(E.peso, textoPesos());
